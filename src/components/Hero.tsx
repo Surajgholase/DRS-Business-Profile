@@ -11,7 +11,7 @@ export function Hero({ onNavigate, onOpenInquiry }: HeroProps) {
   return (
     <section
       id="home"
-      className="relative min-h-[100svh] w-full flex flex-col justify-between bg-[var(--ground)] overflow-hidden pt-20"
+      className="relative min-h-screen min-h-[100svh] w-full flex flex-col justify-between bg-[var(--ground)] overflow-hidden pt-20"
     >
       {/* 12-column split: text left, static architectural blueprint right */}
       <div className="container-drs relative z-10 flex-1 flex items-center py-8 lg:py-10">

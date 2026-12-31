@@ -115,6 +115,8 @@ export const BRAND = {
   websiteDisplay: 'www.drsss.net',
   phone: '+91 7710002293',
   phoneHref: 'tel:+917710002293',
+  whatsappHref:
+    'https://wa.me/917710002293?text=Hello%20DRS%20Group%2C%20I%20would%20like%20to%20discuss%20a%20project.',
   email: 'info@drsss.net',
   emailHref: 'mailto:info@drsss.net',
   location: 'Anywhere at your office · Pan-India',

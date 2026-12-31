@@ -115,7 +115,7 @@ export function LegalPage({ type, onBackHome }: LegalPageProps) {
                   DRS Group of Companies<br />
                   Email: <a href={BRAND.emailHref} className="text-[var(--accent)]">{BRAND.email}</a><br />
                   Phone: <a href={BRAND.phoneHref} className="text-[var(--ink)]">{BRAND.phone}</a><br />
-                  Website: <a href={BRAND.website} target="_blank" rel="noreferrer" className="text-[var(--ink)]">{BRAND.websiteDisplay}</a>
+                  Website: <a href={BRAND.website} target="_blank" rel="noopener noreferrer" className="text-[var(--ink)]">{BRAND.websiteDisplay}</a>
                 </p>
               </section>
             </div>

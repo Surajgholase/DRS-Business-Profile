@@ -10,6 +10,13 @@ import {
   Send,
 } from 'lucide-react'
 import { BRAND, NAV_LINKS, DIVISIONS, SERVICE_INTEREST_OPTIONS } from '../data/drsData'
+import {
+  FIELD_LIMITS,
+  sanitizeSingleLine,
+  sanitizeMultiline,
+  isValidEmail,
+  isValidPhone,
+} from '../utils/sanitize'
 
 interface ContactFooterSectionProps {
   onNavigate: (href: string) => void
@@ -40,18 +47,27 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
   const [preparedMailto, setPreparedMailto] = useState<string | null>(null)
   const [preparedText, setPreparedText] = useState<string>('')
   const [copied, setCopied] = useState(false)
+  const [honeypot, setHoneypot] = useState('')
+  const [lastSubmitAt, setLastSubmitAt] = useState(0)
+  const [rateLimitMsg, setRateLimitMsg] = useState('')
 
   const validate = () => {
     const next: Partial<Record<keyof FormState, string>> = {}
-    if (!form.fullName.trim()) next.fullName = 'Please enter your full name.'
-    if (!form.companyName.trim()) next.companyName = 'Please enter your company name.'
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    const cleanName = sanitizeSingleLine(form.fullName, FIELD_LIMITS.fullName)
+    const cleanCompany = sanitizeSingleLine(form.companyName, FIELD_LIMITS.companyName)
+    const cleanEmail = sanitizeSingleLine(form.email, FIELD_LIMITS.email)
+    const cleanPhone = sanitizeSingleLine(form.phone, FIELD_LIMITS.phone)
+    const cleanReq = sanitizeMultiline(form.requirements, FIELD_LIMITS.requirements)
+
+    if (!cleanName) next.fullName = 'Please enter your full name.'
+    if (!cleanCompany) next.companyName = 'Please enter your company name.'
+    if (!isValidEmail(cleanEmail)) {
       next.email = 'Please provide a valid email address.'
     }
-    if (!form.phone.trim() || form.phone.replace(/\D/g, '').length < 8) {
-      next.phone = 'Please enter a valid contact number.'
+    if (!isValidPhone(cleanPhone)) {
+      next.phone = 'Please enter a valid contact number (8 to 15 digits).'
     }
-    if (!form.requirements.trim() || form.requirements.trim().length < 12) {
+    if (!cleanReq || cleanReq.length < 12) {
       next.requirements = 'Please describe your project requirements (at least 12 characters).'
     }
     setErrors(next)
@@ -60,25 +76,45 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
+    // Silently drop automated bot submissions filling the hidden honeypot field
+    if (honeypot.trim().length > 0) return
+
+    const now = Date.now()
+    if (now - lastSubmitAt < 5000) {
+      setRateLimitMsg('Please wait a few seconds before preparing another inquiry.')
+      return
+    }
+    setRateLimitMsg('')
+
     if (!validate()) return
 
-    const subject = `Project Inquiry: ${form.service} (${form.companyName})`
+    const cleanName = sanitizeSingleLine(form.fullName, FIELD_LIMITS.fullName)
+    const cleanCompany = sanitizeSingleLine(form.companyName, FIELD_LIMITS.companyName)
+    const cleanEmail = sanitizeSingleLine(form.email, FIELD_LIMITS.email)
+    const cleanPhone = sanitizeSingleLine(form.phone, FIELD_LIMITS.phone)
+    const cleanService = SERVICE_INTEREST_OPTIONS.includes(form.service)
+      ? form.service
+      : SERVICE_INTEREST_OPTIONS[0]
+    const cleanReq = sanitizeMultiline(form.requirements, FIELD_LIMITS.requirements)
+
+    const subject = `Project Inquiry: ${cleanService} (${cleanCompany})`
     const bodyLines = [
       `Hello DRS Group Team,`,
       ``,
-      `Name: ${form.fullName}`,
-      `Company: ${form.companyName}`,
-      `Email: ${form.email}`,
-      `Phone: ${form.phone}`,
-      `Service Interest: ${form.service}`,
+      `Name: ${cleanName}`,
+      `Company: ${cleanCompany}`,
+      `Email: ${cleanEmail}`,
+      `Phone: ${cleanPhone}`,
+      `Service Interest: ${cleanService}`,
       ``,
       `Project Requirements:`,
-      form.requirements,
+      cleanReq,
       ``,
       `Submitted from www.drsss.net website inquiry form.`,
     ]
     const body = bodyLines.join('\n')
     const href = `mailto:${BRAND.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    setLastSubmitAt(now)
     setPreparedText(`Subject: ${subject}\n\n${body}`)
     setPreparedMailto(href)
     setCopied(false)
@@ -150,6 +186,22 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                 </a>
 
                 <a
+                  href={BRAND.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-4 flex items-center justify-between gap-4 no-underline text-[var(--night-ink)] hover:text-[var(--accent)] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <Send size={16} className="text-[var(--accent)] shrink-0" />
+                    <div>
+                      <div className="font-mono-tech text-[11px] text-[var(--night-66)]">WhatsApp</div>
+                      <div className="text-[16px] font-medium">Message on WhatsApp</div>
+                    </div>
+                  </div>
+                  <ArrowUpRight size={16} className="text-[var(--night-66)] group-hover:text-[var(--accent)]" />
+                </a>
+
+                <a
                   href={BRAND.emailHref}
                   className="py-4 flex items-center justify-between gap-4 no-underline text-[var(--night-ink)] hover:text-[var(--accent)] transition-colors group"
                 >
@@ -166,7 +218,7 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                 <a
                   href={BRAND.website}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="py-4 flex items-center justify-between gap-4 no-underline text-[var(--night-ink)] hover:text-[var(--accent)] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5">
@@ -202,6 +254,18 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
 
               {!preparedMailto ? (
                 <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                  {/* Hidden honeypot field to filter automated bots */}
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="c-website">Leave blank</label>
+                    <input
+                      id="c-website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label htmlFor="c-name" className="block font-mono-tech text-[12px] text-[var(--night-66)] mb-2">
@@ -210,6 +274,8 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                       <input
                         id="c-name"
                         type="text"
+                        maxLength={FIELD_LIMITS.fullName}
+                        autoComplete="name"
                         value={form.fullName}
                         onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                         placeholder="e.g. Rajesh Sharma"
@@ -229,6 +295,8 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                       <input
                         id="c-company"
                         type="text"
+                        maxLength={FIELD_LIMITS.companyName}
+                        autoComplete="organization"
                         value={form.companyName}
                         onChange={(e) => setForm({ ...form, companyName: e.target.value })}
                         placeholder="Organization name"
@@ -250,6 +318,8 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                       <input
                         id="c-email"
                         type="email"
+                        maxLength={FIELD_LIMITS.email}
+                        autoComplete="email"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
                         placeholder="you@company.com"
@@ -269,6 +339,8 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                       <input
                         id="c-phone"
                         type="tel"
+                        maxLength={FIELD_LIMITS.phone}
+                        autoComplete="tel"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                         placeholder="+91 98XXXXXXXX"
@@ -307,6 +379,7 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                     <textarea
                       id="c-req"
                       rows={4}
+                      maxLength={FIELD_LIMITS.requirements}
                       value={form.requirements}
                       onChange={(e) => setForm({ ...form, requirements: e.target.value })}
                       placeholder="Number of sites/branches, systems in scope (HVAC, UPS, FM, electrical), timeline..."
@@ -315,6 +388,11 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                     {errors.requirements && (
                       <p className="font-mono-tech text-[11.5px] text-[#e87c63] mt-1.5 mb-0">
                         {errors.requirements}
+                      </p>
+                    )}
+                    {rateLimitMsg && (
+                      <p className="font-mono-tech text-[11.5px] text-[#e87c63] mt-2 mb-0">
+                        {rateLimitMsg}
                       </p>
                     )}
                   </div>
@@ -472,6 +550,16 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                   </a>
                 </li>
                 <li>
+                  <a
+                    href={BRAND.whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--night-ink)] hover:text-[var(--accent)] no-underline transition-colors"
+                  >
+                    WhatsApp Chat
+                  </a>
+                </li>
+                <li>
                   <a href={BRAND.emailHref} className="text-[var(--night-ink)] hover:text-[var(--accent)] no-underline transition-colors">
                     {BRAND.email}
                   </a>
@@ -480,7 +568,7 @@ export function ContactFooterSection({ onNavigate, onOpenLegal }: ContactFooterS
                   <a
                     href={BRAND.website}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-[var(--night-ink)] hover:text-[var(--accent)] no-underline transition-colors"
                   >
                     {BRAND.websiteDisplay}

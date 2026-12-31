@@ -16,6 +16,7 @@ import { ClientsSection } from './components/ClientsSection'
 import { FoundationSection } from './components/FoundationSection'
 import { ContactFooterSection } from './components/ContactFooterSection'
 import { InquiryModal } from './components/InquiryModal'
+import { WhatsAppButton } from './components/WhatsAppButton'
 import { LegalPage } from './pages/LegalPage'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -148,7 +149,7 @@ export function App() {
 
       <div
         aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[2px] z-[60] pointer-events-none"
+        className="fixed top-0 left-0 right-0 h-[2px] z-[70] pointer-events-none"
       >
         <div
           ref={progressBarRef}
@@ -183,6 +184,7 @@ export function App() {
       </main>
 
       <InquiryModal open={inquiryOpen} onClose={() => setInquiryOpen(false)} />
+      <WhatsAppButton />
     </div>
   )
 }

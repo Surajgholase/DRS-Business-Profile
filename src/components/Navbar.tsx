@@ -56,8 +56,8 @@ export function Navbar({ activeSection, onNavigate, onOpenInquiry }: NavbarProps
   return (
     <>
       <header
-        className={`drs-nav fixed top-0 left-0 right-0 z-50 h-16 flex items-center ${
-          solid ? 'is-solid' : 'bg-transparent'
+        className={`drs-nav fixed top-0 left-0 right-0 z-[60] h-16 flex items-center ${
+          solid || menuOpen ? 'is-solid' : 'bg-transparent'
         }`}
       >
         <div className="container-drs flex items-center justify-between gap-4">
@@ -135,21 +135,18 @@ export function Navbar({ activeSection, onNavigate, onOpenInquiry }: NavbarProps
       </header>
 
       {/* Mobile full-screen architectural overlay drawer */}
-      <div
-        className={`fixed inset-0 z-40 lg:hidden transition-all duration-500 ${
-          menuOpen
-            ? 'opacity-100 pointer-events-auto'
-            : 'opacity-0 pointer-events-none'
-        }`}
-        aria-hidden={!menuOpen}
-      >
+      {menuOpen && (
         <div
-          className="absolute inset-0 bg-[var(--ground)] flex flex-col justify-between pt-24 pb-8 px-[var(--gut)] overflow-y-auto"
-          style={{
-            transform: menuOpen ? 'translateY(0)' : 'translateY(-16px)',
-            transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
+          className="fixed inset-0 z-[55] lg:hidden"
+          style={{ backgroundColor: '#E8E9E5' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
         >
+          <div
+            className="w-full h-full flex flex-col justify-between pt-24 pb-8 px-[var(--gut)] overflow-y-auto"
+            style={{ backgroundColor: '#E8E9E5' }}
+          >
           <div>
             <div className="font-mono-tech text-[12px] text-[var(--ink-66)] pb-4 border-b border-[var(--rule)] flex items-center justify-between">
               <span>Navigation Index</span>
@@ -201,7 +198,8 @@ export function Navbar({ activeSection, onNavigate, onOpenInquiry }: NavbarProps
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      )}
     </>
   )
 }

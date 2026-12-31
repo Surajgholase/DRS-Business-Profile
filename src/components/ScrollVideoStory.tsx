@@ -364,7 +364,7 @@ export function ScrollVideoStory() {
         className={`${
           reducedMotion
             ? 'relative min-h-[78vh] container-drs'
-            : 'sticky top-0 h-[100svh] w-full overflow-hidden'
+            : 'sticky top-0 h-screen h-[100svh] w-full overflow-hidden'
         } flex flex-col justify-between bg-[var(--ground)]`}
       >
         {/* Full-bleed scrubbed 120-frame canvas */}
